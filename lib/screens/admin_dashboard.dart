@@ -25,7 +25,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   final List<Widget> _screens = [
     const AdminHomeScreen(),
     const OrdersScreen(),
-    const QuotationsScreen(),
+    // const QuotationsScreen(),
     const InvoicesScreen(),
     const ReceiptsScreen(),
     const ExpensesScreen(),

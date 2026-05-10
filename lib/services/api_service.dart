@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/user.dart';
 import '../models/order.dart';
@@ -7,77 +6,405 @@ import '../models/invoice.dart';
 import '../models/receipt.dart';
 
 class ApiService {
-  // YOUR COMPUTER'S IP ADDRESS - UPDATE THIS
-  static const String baseUrl = 'http://192.168.190.1:44317/api';
-
-  final Dio _dio = Dio();
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
-  ApiService() {
-    _dio.options.baseUrl = baseUrl;
-    _dio.options.headers['Content-Type'] = 'application/json';
-    _dio.options.connectTimeout = const Duration(seconds: 30);
-    _dio.options.receiveTimeout = const Duration(seconds: 30);
+  // Hardcoded users for testing
+  final List<Map<String, dynamic>> _hardcodedUsers = [
+    {
+      'UserID': 1,
+      'Email': 'admin@clearance.com',
+      'Username': 'admin',
+      'FullName': 'Admin User',
+      'Phone': '0512345678',
+      'Password': 'admin123',
+      'Role': 'Admin',
+      'Status': 'approved',
+      'IsActive': true,
+      'RegisteredAt':
+          DateTime.now().subtract(const Duration(days: 30)).toIso8601String(),
+      'ApprovedAt':
+          DateTime.now().subtract(const Duration(days: 30)).toIso8601String(),
+    },
+    {
+      'UserID': 2,
+      'Email': 'user@clearance.com',
+      'Username': 'client',
+      'FullName': 'Client User',
+      'Phone': '0587654321',
+      'Password': 'user123',
+      'Role': 'User',
+      'Status': 'approved',
+      'IsActive': true,
+      'RegisteredAt':
+          DateTime.now().subtract(const Duration(days: 20)).toIso8601String(),
+      'ApprovedAt':
+          DateTime.now().subtract(const Duration(days: 20)).toIso8601String(),
+    },
+    {
+      'UserID': 3,
+      'Email': 'john@example.com',
+      'Username': 'john_doe',
+      'FullName': 'John Doe',
+      'Phone': '0512345679',
+      'Password': 'password123',
+      'Role': 'User',
+      'Status': 'approved',
+      'IsActive': true,
+      'RegisteredAt':
+          DateTime.now().subtract(const Duration(days: 15)).toIso8601String(),
+      'ApprovedAt':
+          DateTime.now().subtract(const Duration(days: 15)).toIso8601String(),
+    },
+    {
+      'UserID': 4,
+      'Email': 'newuser1@example.com',
+      'Username': 'newuser1',
+      'FullName': 'New User One',
+      'Phone': '0512345680',
+      'Password': 'pass123',
+      'Role': 'User',
+      'Status': 'pending',
+      'IsActive': true,
+      'RegisteredAt':
+          DateTime.now().subtract(const Duration(days: 2)).toIso8601String(),
+    },
+    {
+      'UserID': 5,
+      'Email': 'newuser2@example.com',
+      'Username': 'newuser2',
+      'FullName': 'New User Two',
+      'Phone': '0512345681',
+      'Password': 'pass123',
+      'Role': 'User',
+      'Status': 'pending',
+      'IsActive': true,
+      'RegisteredAt':
+          DateTime.now().subtract(const Duration(days: 1)).toIso8601String(),
+    },
+    {
+      'UserID': 6,
+      'Email': 'merchant@example.com',
+      'Username': 'merchant',
+      'FullName': 'Merchant User',
+      'Phone': '0512345682',
+      'Password': 'merchant123',
+      'Role': 'Merchant',
+      'Status': 'pending',
+      'IsActive': true,
+      'RegisteredAt':
+          DateTime.now().subtract(const Duration(hours: 12)).toIso8601String(),
+    },
+  ];
 
-    // Add logging interceptor for debugging
-    _dio.interceptors.add(LogInterceptor(
-      request: true,
-      requestHeader: true,
-      requestBody: true,
-      responseHeader: true,
-      responseBody: true,
-      logPrint: (obj) => print(obj.toString()),
-    ));
-  }
+  // Hardcoded orders
+  final List<Order> _hardcodedOrders = [
+    Order(
+      orderId: 1,
+      orderNumber: 'ORD-2024-001',
+      clientId: 1,
+      clientName: 'ABC Trading',
+      containerId: 1,
+      containerNumber: 'CONT-001',
+      blId: 1,
+      blNumber: 'BL-2024-001',
+      shippingLineId: 1,
+      shippingLine: 'Maersk Line',
+      status: 'Pending',
+      createdAt: DateTime.now().subtract(const Duration(days: 2)),
+      expectedDate: DateTime.now().add(const Duration(days: 5)),
+      totalAmount: 12500.00,
+      description: '20ft Container with electronics',
+    ),
+    Order(
+      orderId: 2,
+      orderNumber: 'ORD-2024-002',
+      clientId: 2,
+      clientName: 'XYZ Logistics',
+      containerId: 2,
+      containerNumber: 'CONT-002',
+      blId: 2,
+      blNumber: 'BL-2024-002',
+      shippingLineId: 2,
+      shippingLine: 'MSC',
+      status: 'In Progress',
+      createdAt: DateTime.now().subtract(const Duration(days: 5)),
+      expectedDate: DateTime.now().add(const Duration(days: 3)),
+      totalAmount: 8750.00,
+      description: '40ft Container with furniture',
+    ),
+    Order(
+      orderId: 3,
+      orderNumber: 'ORD-2024-003',
+      clientId: 1,
+      clientName: 'ABC Trading',
+      containerId: 3,
+      containerNumber: 'CONT-003',
+      blId: 3,
+      blNumber: 'BL-2024-003',
+      shippingLineId: 3,
+      shippingLine: 'CMA CGM',
+      status: 'Completed',
+      createdAt: DateTime.now().subtract(const Duration(days: 15)),
+      totalAmount: 22300.00,
+      description: '20ft Container with machinery',
+    ),
+  ];
 
-  // ========== AUTH METHODS (REAL API) ==========
+  // Hardcoded quotations
+  final List<Quotation> _hardcodedQuotations = [
+    Quotation(
+      quotationId: 1,
+      referenceNo: 'Q-2024-001',
+      quotationDate: DateTime.now().subtract(const Duration(days: 10)),
+      clientId: 1,
+      clientName: 'ABC Trading',
+      containerId: 1,
+      containerNumber: 'CONT-001',
+      description: 'Clearance services for electronics shipment',
+      totalAmount: 15000.00,
+      status: 'Approved',
+      validUntil: DateTime.now().add(const Duration(days: 20)),
+      items: [],
+      createdAt: DateTime.now().subtract(const Duration(days: 10)),
+    ),
+    Quotation(
+      quotationId: 2,
+      referenceNo: 'Q-2024-002',
+      quotationDate: DateTime.now().subtract(const Duration(days: 5)),
+      clientId: 2,
+      clientName: 'XYZ Logistics',
+      containerId: 2,
+      containerNumber: 'CONT-002',
+      description: 'Customs clearance for furniture',
+      totalAmount: 8750.00,
+      status: 'Sent',
+      validUntil: DateTime.now().add(const Duration(days: 25)),
+      items: [],
+      createdAt: DateTime.now().subtract(const Duration(days: 5)),
+    ),
+  ];
+
+  // Hardcoded invoices
+  final List<Invoice> _hardcodedInvoices = [
+    Invoice(
+      invoiceId: 1,
+      invoiceNo: 'INV-2024-001',
+      invoiceDate: DateTime.now().subtract(const Duration(days: 15)),
+      quotationId: 1,
+      quotationRef: 'Q-2024-001',
+      clientId: 1,
+      clientName: 'ABC Trading',
+      containerId: 1,
+      containerNumber: 'CONT-001',
+      description: 'Clearance services invoice',
+      subTotal: 15000.00,
+      taxAmount: 1500.00,
+      discount: 500.00,
+      totalAmount: 16000.00,
+      status: 'Paid',
+      dueDate: DateTime.now().subtract(const Duration(days: 5)),
+      paymentTerms: 'Net 30',
+      notes: 'Payment received in full',
+      items: [],
+      createdAt: DateTime.now().subtract(const Duration(days: 15)),
+      paidAmount: 16000.00,
+    ),
+    Invoice(
+      invoiceId: 2,
+      invoiceNo: 'INV-2024-002',
+      invoiceDate: DateTime.now().subtract(const Duration(days: 8)),
+      quotationId: 2,
+      quotationRef: 'Q-2024-002',
+      clientId: 2,
+      clientName: 'XYZ Logistics',
+      containerId: 2,
+      containerNumber: 'CONT-002',
+      description: 'Customs clearance invoice',
+      subTotal: 8750.00,
+      taxAmount: 875.00,
+      discount: 0.00,
+      totalAmount: 9625.00,
+      status: 'Partial',
+      dueDate: DateTime.now().add(const Duration(days: 7)),
+      paymentTerms: 'Net 15',
+      notes: 'Partial payment received',
+      items: [],
+      createdAt: DateTime.now().subtract(const Duration(days: 8)),
+      paidAmount: 5000.00,
+    ),
+    Invoice(
+      invoiceId: 3,
+      invoiceNo: 'INV-2024-003',
+      invoiceDate: DateTime.now().subtract(const Duration(days: 20)),
+      clientId: 1,
+      clientName: 'ABC Trading',
+      containerId: 3,
+      containerNumber: 'CONT-003',
+      description: 'Machinery clearance',
+      subTotal: 22300.00,
+      taxAmount: 2230.00,
+      discount: 1000.00,
+      totalAmount: 23530.00,
+      status: 'Pending',
+      dueDate: DateTime.now().add(const Duration(days: 10)),
+      paymentTerms: 'Net 30',
+      notes: 'Awaiting payment',
+      items: [],
+      createdAt: DateTime.now().subtract(const Duration(days: 20)),
+      paidAmount: 0.00,
+    ),
+  ];
+
+  // Hardcoded receipts
+  final List<Receipt> _hardcodedReceipts = [
+    Receipt(
+      receiptId: 1,
+      invoiceId: 1,
+      invoiceNo: 'INV-2024-001',
+      amount: 16000.00,
+      receiptDate: DateTime.now().subtract(const Duration(days: 10)),
+      referenceNo: 'REF-001',
+      paymentMode: 'Bank Transfer',
+      status: 'Completed',
+      notes: 'Full payment',
+      createdAt: DateTime.now().subtract(const Duration(days: 10)),
+    ),
+    Receipt(
+      receiptId: 2,
+      invoiceId: 2,
+      invoiceNo: 'INV-2024-002',
+      amount: 5000.00,
+      receiptDate: DateTime.now().subtract(const Duration(days: 3)),
+      referenceNo: 'REF-002',
+      paymentMode: 'Cash',
+      status: 'Completed',
+      notes: 'Partial payment',
+      createdAt: DateTime.now().subtract(const Duration(days: 3)),
+    ),
+  ];
+
+  // Hardcoded expenses
+  final List<Map<String, dynamic>> _hardcodedExpenses = [
+    {
+      'id': 1,
+      'description': 'Office Rent',
+      'amount': 5000.00,
+      'category': 'Operational',
+      'date': DateTime.now().subtract(const Duration(days: 5))
+    },
+    {
+      'id': 2,
+      'description': 'Electricity Bill',
+      'amount': 850.00,
+      'category': 'Utilities',
+      'date': DateTime.now().subtract(const Duration(days: 10))
+    },
+    {
+      'id': 3,
+      'description': 'Internet Service',
+      'amount': 300.00,
+      'category': 'Utilities',
+      'date': DateTime.now().subtract(const Duration(days: 15))
+    },
+  ];
+
+  String? _currentUserEmail;
+
+  // ========== AUTH METHODS ==========
 
   Future<Map<String, dynamic>> register(Map<String, dynamic> userData) async {
     try {
-      final response = await _dio.post('/auth/register', data: userData);
+      final existingUser = _hardcodedUsers.firstWhere(
+        (user) => user['Email'] == userData['Email'],
+        orElse: () => {},
+      );
 
-      if (response.data['success']) {
-        await _storage.write(key: 'auth_token', value: response.data['token']);
-        return {
-          'success': true,
-          'data': response.data['data'],
-          'token': response.data['token']
-        };
+      if (existingUser.isNotEmpty) {
+        return {'success': false, 'error': 'Email already registered'};
       }
-      return {'success': false, 'error': response.data['message']};
-    } on DioError catch (e) {
-      return {'success': false, 'error': _handleError(e)};
+
+      final newUser = {
+        'UserID': _hardcodedUsers.length + 1,
+        'Email': userData['Email'],
+        'Username': userData['Username'],
+        'FullName': userData['FullName'],
+        'Phone': userData['Phone'],
+        'Password': userData['Password'],
+        'Role': 'User',
+        'Status': 'pending',
+        'IsActive': true,
+        'RegisteredAt': DateTime.now().toIso8601String(),
+      };
+
+      _hardcodedUsers.add(newUser);
+      await _storage.write(
+          key: 'auth_token', value: 'hardcoded_token_${newUser['UserID']}');
+      _currentUserEmail = newUser['Email'];
+
+      final user = User.fromJson(newUser);
+      return {
+        'success': true,
+        'data': user,
+        'token': 'hardcoded_token_${newUser['UserID']}'
+      };
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
     }
   }
 
   Future<Map<String, dynamic>> login(String email, String password) async {
     try {
-      final response = await _dio.post('/auth/login', data: {
-        'Email': email,
-        'Password': password,
-      });
+      final user = _hardcodedUsers.firstWhere(
+        (user) => user['Email'] == email && user['Password'] == password,
+        orElse: () => {},
+      );
 
-      if (response.data['success']) {
-        await _storage.write(key: 'auth_token', value: response.data['token']);
+      if (user.isEmpty) {
+        return {'success': false, 'error': 'Invalid email or password'};
+      }
+
+      if (user['Status'] == 'pending') {
         return {
-          'success': true,
-          'data': response.data['data'],
-          'token': response.data['token']
+          'success': false,
+          'error':
+              'Your account is pending approval. Please wait for admin approval.'
         };
       }
-      return {'success': false, 'error': response.data['message']};
-    } on DioError catch (e) {
-      return {'success': false, 'error': _handleError(e)};
+
+      if (user['Status'] == 'rejected') {
+        return {
+          'success': false,
+          'error': 'Your account has been rejected. Please contact support.'
+        };
+      }
+
+      if (user['IsActive'] != true) {
+        return {'success': false, 'error': 'Account is deactivated'};
+      }
+
+      await _storage.write(
+          key: 'auth_token', value: 'hardcoded_token_${user['UserID']}');
+      _currentUserEmail = email;
+
+      final loggedInUser = User.fromJson(user);
+      return {
+        'success': true,
+        'data': loggedInUser,
+        'token': 'hardcoded_token_${user['UserID']}'
+      };
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
     }
   }
 
   Future<void> logout() async {
     await _storage.delete(key: 'auth_token');
+    _currentUserEmail = null;
   }
 
   Future<bool> isLoggedIn() async {
     String? token = await _storage.read(key: 'auth_token');
-    return token != null;
+    return token != null && token.startsWith('hardcoded_token_');
   }
 
   Future<String?> getToken() async {
@@ -85,399 +412,393 @@ class ApiService {
   }
 
   Future<String?> getUserEmail() async {
-    // You can get this from your stored user data
-    return 'user@clearance.com'; // Placeholder - implement based on your storage
+    return _currentUserEmail;
   }
 
   Future<String?> getUserRole() async {
-    final email = await getUserEmail();
-    if (email == 'admin@clearance.com') {
-      return 'Admin';
+    if (_currentUserEmail == null) return null;
+    final user = _hardcodedUsers.firstWhere(
+      (u) => u['Email'] == _currentUserEmail,
+      orElse: () => {},
+    );
+    return user['Role'];
+  }
+
+  // ========== USER MANAGEMENT METHODS ==========
+
+  Future<List<User>> getPendingUsers() async {
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    return _hardcodedUsers
+        .where((u) => u['Status'] == 'pending')
+        .map((u) => User.fromJson(u))
+        .toList();
+  }
+
+  Future<List<User>> getAllUsers() async {
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    return _hardcodedUsers.map((u) => User.fromJson(u)).toList();
+  }
+
+  Future<Map<String, dynamic>> approveUser(int userId) async {
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    final index = _hardcodedUsers.indexWhere((u) => u['UserID'] == userId);
+    if (index != -1) {
+      _hardcodedUsers[index]['Status'] = 'approved';
+      _hardcodedUsers[index]['ApprovedAt'] = DateTime.now().toIso8601String();
+      return {'success': true, 'message': 'User approved successfully'};
     }
-    return 'User';
+    return {'success': false, 'message': 'User not found'};
+  }
+
+  Future<Map<String, dynamic>> rejectUser(int userId, String reason) async {
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    final index = _hardcodedUsers.indexWhere((u) => u['UserID'] == userId);
+    if (index != -1) {
+      _hardcodedUsers[index]['Status'] = 'rejected';
+      _hardcodedUsers[index]['RejectionReason'] = reason;
+      return {'success': true, 'message': 'User rejected successfully'};
+    }
+    return {'success': false, 'message': 'User not found'};
   }
 
   // ========== DASHBOARD METHODS ==========
 
   Future<Map<String, dynamic>> getDashboardStats() async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.get(
-        '/dashboard/stats',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
+    await Future.delayed(const Duration(milliseconds: 500));
 
-      if (response.data['success']) {
-        return response.data['data'];
-      }
-      return _getDefaultStats();
-    } catch (e) {
-      print('Error getting stats: $e');
-      return _getDefaultStats();
-    }
-  }
-
-  Map<String, dynamic> _getDefaultStats() {
     return {
-      'totalOrders': 0,
-      'pendingOrders': 0,
-      'totalQuotations': 0,
-      'totalInvoices': 0,
-      'totalRevenue': 0,
-      'overdueInvoices': 0,
-      'pendingUsers': 0,
+      'totalOrders': _hardcodedOrders.length,
+      'pendingOrders':
+          _hardcodedOrders.where((o) => o.status == 'Pending').length,
+      'totalQuotations': _hardcodedQuotations.length,
+      'totalInvoices': _hardcodedInvoices.length,
+      'totalRevenue':
+          _hardcodedInvoices.fold(0.0, (sum, inv) => sum + inv.paidAmount),
+      'overdueInvoices':
+          _hardcodedInvoices.where((inv) => inv.isOverdue).length,
+      'pendingUsers':
+          _hardcodedUsers.where((u) => u['Status'] == 'pending').length,
     };
   }
 
-  Future<Map<String, dynamic>> getUserStats() async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.get(
-        '/user/stats',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
-
-      if (response.data['success']) {
-        return response.data['data'];
-      }
-      return {
-        'userOrders': 0,
-        'userQuotations': 0,
-        'userInvoices': 0,
-        'userPending': 0,
-      };
-    } catch (e) {
-      return {
-        'userOrders': 0,
-        'userQuotations': 0,
-        'userInvoices': 0,
-        'userPending': 0,
-      };
-    }
-  }
-
-  // ========== ORDERS METHODS (REAL API) ==========
+  // ========== ORDERS METHODS ==========
 
   Future<List<Order>> getOrders() async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.get(
-        '/orders',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
-
-      if (response.data['success']) {
-        final List data = response.data['data'];
-        return data.map((json) => Order.fromJson(json)).toList();
-      }
-      return [];
-    } catch (e) {
-      print('Error getting orders: $e');
-      return [];
-    }
+    await Future.delayed(const Duration(milliseconds: 300));
+    return List.from(_hardcodedOrders);
   }
 
   Future<Order?> getOrder(int id) async {
+    await Future.delayed(const Duration(milliseconds: 300));
     try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.get(
-        '/orders/$id',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
-
-      if (response.data['success']) {
-        return Order.fromJson(response.data['data']);
-      }
-      return null;
+      return _hardcodedOrders.firstWhere((order) => order.orderId == id);
     } catch (e) {
-      print('Error getting order: $e');
       return null;
     }
   }
 
   Future<Map<String, dynamic>> createOrder(
       Map<String, dynamic> orderData) async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.post(
-        '/orders',
-        data: orderData,
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
+    await Future.delayed(const Duration(milliseconds: 500));
 
-      return {
-        'success': response.data['success'],
-        'data': response.data['data']
-      };
-    } on DioError catch (e) {
-      return {'success': false, 'error': _handleError(e)};
-    }
+    final newOrder = Order(
+      orderId: _hardcodedOrders.length + 1,
+      orderNumber:
+          'ORD-2024-${(_hardcodedOrders.length + 1).toString().padLeft(3, '0')}',
+      clientId: _hardcodedOrders.length + 1,
+      clientName: orderData['ClientName'] ?? 'New Client',
+      containerId: _hardcodedOrders.length + 1,
+      containerNumber: orderData['ContainerNumber'] ??
+          'CONT-00${_hardcodedOrders.length + 1}',
+      blId: _hardcodedOrders.length + 1,
+      blNumber: 'BL-2024-00${_hardcodedOrders.length + 1}',
+      shippingLineId: 1,
+      shippingLine: 'Standard Line',
+      status: orderData['Status'] ?? 'Pending',
+      createdAt: DateTime.now(),
+      expectedDate: DateTime.now().add(const Duration(days: 7)),
+      totalAmount: (orderData['TotalAmount'] ?? 0).toDouble(),
+      description: orderData['Description'],
+    );
+
+    _hardcodedOrders.add(newOrder);
+    return {'success': true, 'data': newOrder};
   }
 
   Future<Map<String, dynamic>> updateOrderStatus(
       int orderId, String status) async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.patch(
-        '/orders/$orderId/status',
-        data: {'Status': status},
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
+    await Future.delayed(const Duration(milliseconds: 300));
 
-      return {'success': response.data['success']};
-    } on DioError catch (e) {
-      return {'success': false, 'error': _handleError(e)};
+    final index =
+        _hardcodedOrders.indexWhere((order) => order.orderId == orderId);
+    if (index != -1) {
+      final updatedOrder = Order(
+        orderId: _hardcodedOrders[index].orderId,
+        orderNumber: _hardcodedOrders[index].orderNumber,
+        clientId: _hardcodedOrders[index].clientId,
+        clientName: _hardcodedOrders[index].clientName,
+        containerId: _hardcodedOrders[index].containerId,
+        containerNumber: _hardcodedOrders[index].containerNumber,
+        blId: _hardcodedOrders[index].blId,
+        blNumber: _hardcodedOrders[index].blNumber,
+        shippingLineId: _hardcodedOrders[index].shippingLineId,
+        shippingLine: _hardcodedOrders[index].shippingLine,
+        status: status,
+        createdAt: _hardcodedOrders[index].createdAt,
+        expectedDate: _hardcodedOrders[index].expectedDate,
+        totalAmount: _hardcodedOrders[index].totalAmount,
+        description: _hardcodedOrders[index].description,
+      );
+      _hardcodedOrders[index] = updatedOrder;
     }
+    return {'success': true};
   }
 
-  // ========== QUOTATIONS METHODS (REAL API) ==========
+  // ========== QUOTATIONS METHODS ==========
 
   Future<List<Quotation>> getQuotations() async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.get(
-        '/quotations',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
+    await Future.delayed(const Duration(milliseconds: 300));
+    return List.from(_hardcodedQuotations);
+  }
 
-      if (response.data['success']) {
-        final List data = response.data['data'];
-        return data.map((json) => Quotation.fromJson(json)).toList();
-      }
-      return [];
+  Future<Quotation?> getQuotation(int id) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    try {
+      return _hardcodedQuotations.firstWhere((q) => q.quotationId == id);
     } catch (e) {
-      print('Error getting quotations: $e');
-      return [];
+      return null;
     }
   }
 
   Future<Map<String, dynamic>> createQuotation(
       Map<String, dynamic> data) async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.post(
-        '/quotations',
-        data: data,
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
+    await Future.delayed(const Duration(milliseconds: 500));
 
-      return {
-        'success': response.data['success'],
-        'data': response.data['data']
-      };
-    } on DioError catch (e) {
-      return {'success': false, 'error': _handleError(e)};
-    }
+    final newQuotation = Quotation(
+      quotationId: _hardcodedQuotations.length + 1,
+      referenceNo:
+          'Q-2024-${(_hardcodedQuotations.length + 1).toString().padLeft(3, '0')}',
+      quotationDate: DateTime.now(),
+      clientId: _hardcodedQuotations.length + 1,
+      clientName: data['ClientName'] ?? 'New Client',
+      containerId: _hardcodedQuotations.length + 1,
+      containerNumber: data['ContainerNumber'] ??
+          'CONT-00${_hardcodedQuotations.length + 1}',
+      description: data['Description'],
+      totalAmount: (data['TotalAmount'] ?? 0).toDouble(),
+      status: data['Status'] ?? 'Draft',
+      validUntil: DateTime.now().add(const Duration(days: 30)),
+      items: [],
+      createdAt: DateTime.now(),
+    );
+
+    _hardcodedQuotations.add(newQuotation);
+    return {'success': true, 'data': newQuotation};
   }
 
-  // ========== INVOICES METHODS (REAL API) ==========
+  Future<Map<String, dynamic>> updateQuotationStatus(
+      int quotationId, String status) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    final index =
+        _hardcodedQuotations.indexWhere((q) => q.quotationId == quotationId);
+    if (index != -1) {
+      final updatedQuotation = Quotation(
+        quotationId: _hardcodedQuotations[index].quotationId,
+        referenceNo: _hardcodedQuotations[index].referenceNo,
+        quotationDate: _hardcodedQuotations[index].quotationDate,
+        clientId: _hardcodedQuotations[index].clientId,
+        clientName: _hardcodedQuotations[index].clientName,
+        containerId: _hardcodedQuotations[index].containerId,
+        containerNumber: _hardcodedQuotations[index].containerNumber,
+        description: _hardcodedQuotations[index].description,
+        totalAmount: _hardcodedQuotations[index].totalAmount,
+        status: status,
+        validUntil: _hardcodedQuotations[index].validUntil,
+        items: _hardcodedQuotations[index].items,
+        createdAt: _hardcodedQuotations[index].createdAt,
+      );
+      _hardcodedQuotations[index] = updatedQuotation;
+    }
+    return {'success': true};
+  }
+
+  // ========== INVOICES METHODS ==========
 
   Future<List<Invoice>> getInvoices() async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.get(
-        '/invoices',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
+    await Future.delayed(const Duration(milliseconds: 300));
+    return List.from(_hardcodedInvoices);
+  }
 
-      if (response.data['success']) {
-        final List data = response.data['data'];
-        return data.map((json) => Invoice.fromJson(json)).toList();
-      }
-      return [];
+  Future<Invoice?> getInvoice(int id) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    try {
+      return _hardcodedInvoices.firstWhere((inv) => inv.invoiceId == id);
     } catch (e) {
-      print('Error getting invoices: $e');
-      return [];
+      return null;
     }
   }
 
   Future<Map<String, dynamic>> createInvoice(Map<String, dynamic> data) async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.post(
-        '/invoices',
-        data: data,
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
+    await Future.delayed(const Duration(milliseconds: 500));
 
-      return {
-        'success': response.data['success'],
-        'data': response.data['data']
-      };
-    } on DioError catch (e) {
-      return {'success': false, 'error': _handleError(e)};
-    }
+    final newInvoice = Invoice(
+      invoiceId: _hardcodedInvoices.length + 1,
+      invoiceNo:
+          'INV-2024-${(_hardcodedInvoices.length + 1).toString().padLeft(3, '0')}',
+      invoiceDate: DateTime.now(),
+      quotationId: null,
+      quotationRef: null,
+      clientId: _hardcodedInvoices.length + 1,
+      clientName: data['ClientName'] ?? 'New Client',
+      containerId: _hardcodedInvoices.length + 1,
+      containerNumber:
+          data['ContainerNumber'] ?? 'CONT-00${_hardcodedInvoices.length + 1}',
+      description: data['Description'],
+      subTotal: (data['SubTotal'] ?? 0).toDouble(),
+      taxAmount: (data['TaxAmount'] ?? 0).toDouble(),
+      discount: (data['Discount'] ?? 0).toDouble(),
+      totalAmount: (data['TotalAmount'] ?? 0).toDouble(),
+      status: 'Pending',
+      dueDate: DateTime.now().add(const Duration(days: 15)),
+      paymentTerms: data['PaymentTerms'] ?? 'Net 30',
+      notes: null,
+      items: [],
+      createdAt: DateTime.now(),
+      paidAmount: 0.00,
+    );
+
+    _hardcodedInvoices.add(newInvoice);
+    return {'success': true, 'data': newInvoice};
   }
 
-  // ========== RECEIPTS METHODS (REAL API) ==========
+  Future<Map<String, dynamic>> updateInvoiceStatus(
+      int invoiceId, String status) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    final index =
+        _hardcodedInvoices.indexWhere((inv) => inv.invoiceId == invoiceId);
+    if (index != -1) {
+      final updatedInvoice = Invoice(
+        invoiceId: _hardcodedInvoices[index].invoiceId,
+        invoiceNo: _hardcodedInvoices[index].invoiceNo,
+        invoiceDate: _hardcodedInvoices[index].invoiceDate,
+        quotationId: _hardcodedInvoices[index].quotationId,
+        quotationRef: _hardcodedInvoices[index].quotationRef,
+        clientId: _hardcodedInvoices[index].clientId,
+        clientName: _hardcodedInvoices[index].clientName,
+        containerId: _hardcodedInvoices[index].containerId,
+        containerNumber: _hardcodedInvoices[index].containerNumber,
+        description: _hardcodedInvoices[index].description,
+        subTotal: _hardcodedInvoices[index].subTotal,
+        taxAmount: _hardcodedInvoices[index].taxAmount,
+        discount: _hardcodedInvoices[index].discount,
+        totalAmount: _hardcodedInvoices[index].totalAmount,
+        status: status,
+        dueDate: _hardcodedInvoices[index].dueDate,
+        paymentTerms: _hardcodedInvoices[index].paymentTerms,
+        notes: _hardcodedInvoices[index].notes,
+        items: _hardcodedInvoices[index].items,
+        createdAt: _hardcodedInvoices[index].createdAt,
+        paidAmount: _hardcodedInvoices[index].paidAmount,
+      );
+      _hardcodedInvoices[index] = updatedInvoice;
+    }
+    return {'success': true};
+  }
+
+  // ========== RECEIPTS METHODS ==========
 
   Future<List<Receipt>> getReceipts([int? invoiceId]) async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      String url =
-          invoiceId != null ? '/receipts/invoice/$invoiceId' : '/receipts';
-      final response = await _dio.get(
-        url,
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
+    await Future.delayed(const Duration(milliseconds: 300));
 
-      if (response.data['success']) {
-        final List data = response.data['data'];
-        return data.map((json) => Receipt.fromJson(json)).toList();
-      }
-      return [];
-    } catch (e) {
-      print('Error getting receipts: $e');
-      return [];
+    if (invoiceId != null) {
+      return _hardcodedReceipts.where((r) => r.invoiceId == invoiceId).toList();
     }
+    return List.from(_hardcodedReceipts);
   }
 
   Future<Map<String, dynamic>> createReceipt(Map<String, dynamic> data) async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.post(
-        '/receipts',
-        data: data,
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    final invoiceId = data['InvoiceID'] as int;
+    final amount = (data['Amount'] as num).toDouble();
+
+    final invoiceIndex =
+        _hardcodedInvoices.indexWhere((inv) => inv.invoiceId == invoiceId);
+    if (invoiceIndex != -1) {
+      final invoice = _hardcodedInvoices[invoiceIndex];
+      final newPaidAmount = invoice.paidAmount + amount;
+      final newStatus =
+          newPaidAmount >= invoice.totalAmount ? 'Paid' : 'Partial';
+
+      final updatedInvoice = Invoice(
+        invoiceId: invoice.invoiceId,
+        invoiceNo: invoice.invoiceNo,
+        invoiceDate: invoice.invoiceDate,
+        quotationId: invoice.quotationId,
+        quotationRef: invoice.quotationRef,
+        clientId: invoice.clientId,
+        clientName: invoice.clientName,
+        containerId: invoice.containerId,
+        containerNumber: invoice.containerNumber,
+        description: invoice.description,
+        subTotal: invoice.subTotal,
+        taxAmount: invoice.taxAmount,
+        discount: invoice.discount,
+        totalAmount: invoice.totalAmount,
+        status: newStatus,
+        dueDate: invoice.dueDate,
+        paymentTerms: invoice.paymentTerms,
+        notes: invoice.notes,
+        items: invoice.items,
+        createdAt: invoice.createdAt,
+        paidAmount: newPaidAmount,
       );
-
-      return {
-        'success': response.data['success'],
-        'data': response.data['data']
-      };
-    } on DioError catch (e) {
-      return {'success': false, 'error': _handleError(e)};
+      _hardcodedInvoices[invoiceIndex] = updatedInvoice;
     }
-  }
 
-  // ========== USER MANAGEMENT (REAL API) ==========
+    final newReceipt = Receipt(
+      receiptId: _hardcodedReceipts.length + 1,
+      invoiceId: invoiceId,
+      invoiceNo: data['InvoiceNo'] ?? 'INV-00$invoiceId',
+      amount: amount,
+      receiptDate: DateTime.now(),
+      referenceNo:
+          data['ReferenceNo'] ?? 'REF-${_hardcodedReceipts.length + 1}',
+      paymentMode: data['PaymentMode'] ?? 'Cash',
+      status: 'Completed',
+      notes: data['Notes'],
+      createdAt: DateTime.now(),
+    );
 
-  Future<List<User>> getPendingUsers() async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.get(
-        '/admin/users/pending',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
-
-      if (response.data['success']) {
-        final List data = response.data['data'];
-        return data.map((json) => User.fromJson(json)).toList();
-      }
-      return [];
-    } catch (e) {
-      print('Error getting pending users: $e');
-      return [];
-    }
-  }
-
-  Future<List<User>> getAllUsers() async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.get(
-        '/admin/users',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
-
-      if (response.data['success']) {
-        final List data = response.data['data'];
-        return data.map((json) => User.fromJson(json)).toList();
-      }
-      return [];
-    } catch (e) {
-      print('Error getting users: $e');
-      return [];
-    }
-  }
-
-  Future<Map<String, dynamic>> approveUser(int userId) async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.post(
-        '/admin/users/$userId/approve',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
-
-      return {
-        'success': response.data['success'],
-        'message': response.data['message']
-      };
-    } on DioError catch (e) {
-      return {'success': false, 'message': _handleError(e)};
-    }
-  }
-
-  Future<Map<String, dynamic>> rejectUser(int userId, String reason) async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.post(
-        '/admin/users/$userId/reject',
-        data: {'Reason': reason},
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
-
-      return {
-        'success': response.data['success'],
-        'message': response.data['message']
-      };
-    } on DioError catch (e) {
-      return {'success': false, 'message': _handleError(e)};
-    }
+    _hardcodedReceipts.add(newReceipt);
+    return {'success': true, 'data': newReceipt};
   }
 
   // ========== EXPENSES METHODS ==========
 
   Future<List<Map<String, dynamic>>> getExpenses() async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.get(
-        '/expenses',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
-
-      if (response.data['success']) {
-        return List<Map<String, dynamic>>.from(response.data['data']);
-      }
-      return [];
-    } catch (e) {
-      print('Error getting expenses: $e');
-      return [];
-    }
+    await Future.delayed(const Duration(milliseconds: 300));
+    return List.from(_hardcodedExpenses);
   }
 
   Future<Map<String, dynamic>> addExpense(Map<String, dynamic> data) async {
-    try {
-      final token = await _storage.read(key: 'auth_token');
-      final response = await _dio.post(
-        '/expenses',
-        data: data,
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
+    await Future.delayed(const Duration(milliseconds: 500));
 
-      return {
-        'success': response.data['success'],
-        'data': response.data['data']
-      };
-    } on DioError catch (e) {
-      return {'success': false, 'error': _handleError(e)};
-    }
-  }
+    final newExpense = {
+      'id': _hardcodedExpenses.length + 1,
+      'description': data['Description'],
+      'amount': data['Amount'],
+      'category': data['Category'],
+      'date': DateTime.now(),
+    };
 
-  // ========== HELPER METHODS ==========
-
-  String _handleError(DioError error) {
-    if (error.type == DioErrorType.connectionTimeout) {
-      return 'Connection timeout. Make sure your backend is running.';
-    } else if (error.type == DioErrorType.connectionError) {
-      return 'Cannot connect to server. Check if backend is running at $baseUrl';
-    } else if (error.response?.statusCode == 401) {
-      return 'Session expired. Please login again.';
-    } else if (error.response?.statusCode == 404) {
-      return 'API endpoint not found. Check your backend routes.';
-    } else {
-      return error.response?.data['message'] ??
-          error.message ??
-          'Something went wrong';
-    }
+    _hardcodedExpenses.add(newExpense);
+    return {'success': true, 'data': newExpense};
   }
 }
